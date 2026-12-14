@@ -19,7 +19,7 @@ func _init() -> void:
 	_test_line4_stripe()
 	_test_line5_rainbow()
 	_test_lt_bomb()
-	_test_level5()
+	_test_line5_plus_branch()
 	_test_square_not_special()
 	_test_invalid_swap_restores()
 	_test_stripe_activation()
@@ -127,15 +127,15 @@ func _test_lt_bomb() -> void:
 	check(c.created[0].pos == Vector2i(2, 7), "viên nổ ở giao điểm / ô vừa đến")
 
 
-func _test_level5() -> void:
+func _test_line5_plus_branch() -> void:
 	# Hàng 5 ở hàng 7 (x0..x4) + nhánh dọc 3 tại x=2 (y5,y6,y7)
 	var b := with_cells({
 		Vector2i(0, 7): "r", Vector2i(1, 7): "r", Vector2i(2, 7): "r", Vector2i(3, 7): "r", Vector2i(4, 7): "r",
 		Vector2i(2, 5): "r", Vector2i(2, 6): "r",
 	})
 	var groups := b.find_groups()
-	check(groups.size() == 1 and groups[0].kind == K.BOMB5 and groups[0].cells.size() == 7, "hàng 5 + nhánh 3 = viên cấp 5 (7 ô)")
-	check(groups[0].intersection == Vector2i(2, 7), "cấp 5: giao điểm đúng")
+	check(groups.size() == 1 and groups[0].kind == K.RAINBOW and groups[0].cells.size() == 7, "hàng 5 + nhánh 3 = viên cầu vồng (7 ô)")
+	check(groups[0].intersection == Vector2i(2, 7), "hàng 5 + nhánh: viên cầu vồng ở giao điểm")
 
 
 func _test_square_not_special() -> void:

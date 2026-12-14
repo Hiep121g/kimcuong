@@ -83,7 +83,7 @@ func texture_for(g: Gem) -> Texture2D:
 		match g.kind:
 			K.STRIPE_H: suffix = "stripe_h"
 			K.STRIPE_V: suffix = "stripe_v"
-			K.BOMB, K.BOMB5: suffix = "bomb"
+			K.BOMB: suffix = "bomb"
 		key = "%s_%s" % [GameConfig.COLOR_NAMES[g.color], suffix]
 	if not _textures.has(key):
 		_textures[key] = load("res://assets/gems/%s.png" % key)
@@ -103,13 +103,6 @@ func _apply_look(s: Sprite2D, g: Gem) -> void:
 	s.texture = texture_for(g)
 	s.scale = Vector2.ONE * GEM_SCALE
 	s.set_meta("base_scale", GEM_SCALE)
-	if g.kind == K.BOMB5:
-		# Chưa có sprite riêng cho viên cấp 5: dùng viên nổ phóng to + nhấp nháy.
-		s.scale *= 1.12
-		s.set_meta("base_scale", GEM_SCALE * 1.12)
-		var t := s.create_tween().set_loops()
-		t.tween_property(s, "modulate", Color(1.6, 1.6, 1.6), 0.4)
-		t.tween_property(s, "modulate", Color.WHITE, 0.4)
 
 
 func sync_full() -> void:
@@ -305,8 +298,6 @@ func _activation_fx(act: Dictionary) -> void:
 			_flash_cells(Rect2(p.x * CELL + CELL * 0.3, 0, CELL * 0.4, SIZE * CELL), col)
 		K.BOMB:
 			_flash_cells(_square_rect(p, 1), col)
-		K.BOMB5:
-			_flash_cells(_square_rect(p, 2), col)
 		K.RAINBOW:
 			for c in act.cells:
 				_flash_cells(_square_rect(c, 0), Color(1, 1, 1, 0.6))

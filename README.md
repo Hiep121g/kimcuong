@@ -15,8 +15,8 @@ Thao tác: chạm một viên (hiện 4 góc sáng) rồi chạm viên kề bên
 
 - Bàn 8×8 dùng chung, 5 màu sinh đều 20%. Bàn đầu không tự ăn và luôn có nước đi.
 - Đổi viên kề ngang/dọc. Không tạo tổ hợp thì hai viên quay lại, không mất lượt.
-- Tổ hợp: 3 thẳng; 4 thẳng → viên sọc (ngang tạo sọc dọc, dọc tạo sọc ngang); 5 thẳng → viên xóa màu;
-  L/T → nổ 3×3; hàng 5 + nhánh 3 → viên cấp 5 (nổ 5×5). Vuông 2×2 không tính.
+- Tổ hợp: 3 thẳng; 4 thẳng → viên sọc (ngang tạo sọc dọc, dọc tạo sọc ngang); 5 thẳng (kể cả kèm nhánh) → viên cầu vồng (đổi với viên bên cạnh là xóa hết màu đó);
+  L/T → nổ 3×3. Vuông 2×2 không tính.
 - Viên đặc biệt kích hoạt khi nằm trong tổ hợp, nổ dây chuyền khi bị trúng. Hai viên đặc biệt cạnh nhau đổi trực tiếp để kết hợp (đủ bảng mục 8).
 - Hiệu quả màu: đỏ sát thương (ATK × 0.4 mỗi viên), xanh dương +5 Mana, vàng khiên (DEF × 20%), xanh lá +2% Max HP, tím +2% Nộ.
 - Cascade tính 100%. Combo 6 thưởng 1 lần di chuyển, tối đa 1 lần mỗi lượt gốc.

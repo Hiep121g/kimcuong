@@ -2,7 +2,7 @@ class_name Gem
 extends RefCounted
 ## Một viên kim cương trên bàn.
 
-enum Kind { NORMAL, STRIPE_H, STRIPE_V, BOMB, BOMB5, RAINBOW }
+enum Kind { NORMAL, STRIPE_H, STRIPE_V, BOMB, RAINBOW }
 
 static var _next_id := 0
 

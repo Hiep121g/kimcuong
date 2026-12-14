@@ -174,10 +174,8 @@ func _make_group(runs: Array) -> Dictionary:
 	var cross := max_h >= 3 and max_v >= 3
 	var longest_n := maxi(max_h, max_v)
 	var kind: int = K.NORMAL
-	if longest_n >= 5 and cross:
-		kind = K.BOMB5          # hàng 5 + nhánh 3 vuông góc -> nổ 5x5
-	elif longest_n >= 5:
-		kind = K.RAINBOW        # 5 thẳng -> viên xóa màu
+	if longest_n >= 5:
+		kind = K.RAINBOW        # có chuỗi 5 (kể cả kèm nhánh) -> viên cầu vồng xóa màu
 	elif cross:
 		kind = K.BOMB           # L / T -> nổ 3x3
 	elif longest_n == 4:
@@ -256,8 +254,6 @@ func _area_of(g: Gem, p: Vector2i, cleared: Dictionary) -> Array:
 		return _col(p.x)
 	if g.kind == K.BOMB:
 		return _square(p, 1)
-	if g.kind == K.BOMB5:
-		return _square(p, 2)
 	if g.kind == K.RAINBOW:
 		return _cells_of_color(_most_common_color(cleared))
 	return []
@@ -345,19 +341,14 @@ func _special_combo(center: Vector2i, other: Vector2i) -> Dictionary:
 			cells.append(p)
 	else:
 		var stripe := g1.is_stripe() or g2.is_stripe()
-		var big := k1 == K.BOMB5 or k2 == K.BOMB5
 		if g1.is_stripe() and g2.is_stripe():
 			cells += _row(center.y) + _col(center.x)          # 1 hàng + 1 cột
-		elif stripe and big:
-			cells += _square(center, 2) + _row(center.y) + _col(center.x)
 		elif stripe:
 			for d in [-1, 0, 1]:                              # 3 hàng + 3 cột
 				if center.y + d >= 0 and center.y + d < SIZE:
 					cells += _row(center.y + d)
 				if center.x + d >= 0 and center.x + d < SIZE:
 					cells += _col(center.x + d)
-		elif big:
-			cells += _square(center, 3)                       # tối đa 7x7
 		else:
 			cells += _square(center, 2)                       # nổ + nổ = 5x5
 	var res := _clear_with_chain(cells, [], spent)
