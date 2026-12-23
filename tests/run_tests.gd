@@ -226,6 +226,8 @@ func _test_shuffle_keeps_gems() -> void:
 
 func _test_damage_multiplier() -> void:
 	check(is_equal_approx(GameConfig.damage_multiplier(1), 1.0) and is_equal_approx(GameConfig.damage_multiplier(10), 1.0), "lượt 1-10: x1.0")
+	check(is_equal_approx(GameConfig.recovery_multiplier(30), 1.0) and is_equal_approx(GameConfig.recovery_multiplier(31), 0.9) and is_equal_approx(GameConfig.recovery_multiplier(41), 0.8), "hồi phục: lượt 30 = 100%, 31 = 90%, 41 = 80%")
+	check(is_equal_approx(GameConfig.recovery_multiplier(500), GameConfig.RECOVERY_MIN), "hồi phục không thấp hơn mức tối thiểu")
 	check(is_equal_approx(GameConfig.damage_multiplier(11), 1.1) and is_equal_approx(GameConfig.damage_multiplier(21), 1.2), "lượt 11: x1.1, lượt 21: x1.2")
 
 

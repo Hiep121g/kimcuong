@@ -24,6 +24,7 @@ Thao tác: chạm một viên (hiện 4 góc sáng) rồi chạm viên kề bên
 - Cascade tính 100%. Combo 6 thưởng 1 lần di chuyển, tối đa 1 lần mỗi lượt gốc.
 - Khiên hấp thụ trước HP, bị xóa khi lượt quay về chủ sở hữu.
 - Bên ATK cao đi trước (hòa thì người chơi). Một lượt = người + máy. Mỗi 10 lượt +10% sát thương.
+- Chống kéo dài: từ lượt 31, hồi HP và khiên giảm 10% mỗi 10 lượt (tối thiểu 20%). Chỉnh trong `game_config.gd`.
 - Kỹ năng thường (Mana + cooldown) và Ultimate (100% Nộ).
 - Hết nước đi thì xáo bàn, giữ nguyên 64 viên.
 - AI chấm điểm heuristic theo tình trạng, chỉ mô phỏng đợt ăn đầu (không biết viên sắp rơi).

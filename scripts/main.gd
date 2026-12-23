@@ -61,6 +61,10 @@ func _mult() -> float:
 	return GameConfig.damage_multiplier(turn)
 
 
+func _rec() -> float:
+	return GameConfig.recovery_multiplier(turn)
+
+
 func _run() -> void:
 	await get_tree().create_timer(0.4).timeout
 	await _show_banner("%s đi trước" % ("Bạn" if order[0] == player else enemy.display_name))
@@ -71,10 +75,13 @@ func _run() -> void:
 				return
 		# Một lượt = người + máy đều hành động xong
 		var old_mult := _mult()
+		var old_rec := _rec()
 		turn += 1
 		_refresh_top()
 		if _mult() > old_mult:
 			await _show_banner("Sát thương tăng: x%.1f" % _mult())
+		if _rec() < old_rec:
+			await _show_banner("Hồi phục giảm còn %d%%" % roundi(_rec() * 100))
 
 
 func _do_action(f: Fighter) -> void:
@@ -215,10 +222,10 @@ func _cast(f: Fighter, skill: SkillData) -> void:
 			SkillEffect.Type.DAMAGE:
 				_deal(foe, roundi(f.atk * e.amount * _mult()), e.ignore_shield)
 			SkillEffect.Type.HEAL:
-				var healed := f.heal(roundi(f.max_hp * e.amount))
+				var healed := f.heal(roundi(f.max_hp * e.amount * _rec()))
 				_float_text(f, "+%d HP" % healed, GameConfig.COLOR_TINTS[C.GREEN])
 			SkillEffect.Type.SHIELD:
-				var sh := roundi(f.def * e.amount)
+				var sh := roundi(f.def * e.amount * _rec())
 				f.add_shield(sh)
 				if e.keep_next_turn:
 					f.shield_keep = true
@@ -270,15 +277,15 @@ func _apply_clear(f: Fighter, foe: Fighter, step: Dictionary) -> void:
 		var dealt := _deal(foe, roundi(f.atk * GameConfig.RED_ATK_RATIO * counts[C.RED] * bonus[C.RED] * _mult()))
 		var ls := f.passive_amount(SkillEffect.Type.LIFESTEAL)
 		if ls > 0.0 and dealt > 0:
-			var healed := f.heal(roundi(dealt * ls))
+			var healed := f.heal(roundi(dealt * ls * _rec()))
 			if healed > 0:
 				_float_text(f, "+%d HP (hút)" % healed, GameConfig.COLOR_TINTS[C.GREEN])
 	if counts[C.YELLOW] > 0:
-		var sh := roundi(f.def * GameConfig.SHIELD_DEF_RATIO * counts[C.YELLOW] * bonus[C.YELLOW])
+		var sh := roundi(f.def * GameConfig.SHIELD_DEF_RATIO * counts[C.YELLOW] * bonus[C.YELLOW] * _rec())
 		f.add_shield(sh)
 		_float_text(f, "+%d khiên" % sh, GameConfig.COLOR_TINTS[C.YELLOW])
 	if counts[C.GREEN] > 0:
-		var healed := f.heal(roundi(f.max_hp * GameConfig.HEAL_PCT_PER_GEM * counts[C.GREEN] * bonus[C.GREEN]))
+		var healed := f.heal(roundi(f.max_hp * GameConfig.HEAL_PCT_PER_GEM * counts[C.GREEN] * bonus[C.GREEN] * _rec()))
 		if healed > 0:
 			_float_text(f, "+%d HP" % healed, GameConfig.COLOR_TINTS[C.GREEN])
 	if counts[C.BLUE] > 0:
@@ -548,6 +555,8 @@ func _refresh_skill_buttons() -> void:
 func _refresh_top() -> void:
 	_turn_label.text = "Lượt %d" % turn
 	_mult_label.text = "Sát thương x%.1f" % _mult()
+	if _rec() < 1.0:
+		_mult_label.text += " · Hồi %d%%" % roundi(_rec() * 100)
 
 
 func _set_active(f: Fighter) -> void:

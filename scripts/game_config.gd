@@ -28,6 +28,12 @@ const COMBO_BONUS_AT := 6             # Combo 6 -> thêm 1 lần di chuyển
 const DMG_STEP_TURNS := 10            # mỗi 10 lượt
 const DMG_STEP_PCT := 0.1             # +10% sát thương
 
+# --- Chống kéo dài trận: giảm hồi HP và khiên ---
+const RECOVERY_DECAY_AFTER := 30      # sau lượt 30
+const RECOVERY_DECAY_STEP_TURNS := 10 # mỗi 10 lượt
+const RECOVERY_DECAY_PCT := 0.1       # -10% hồi HP / khiên
+const RECOVERY_MIN := 0.2             # không thấp hơn 20%
+
 # --- Bố cục 1080x1920 (mục 2.1) ---
 const LAYOUT_STATUS_H := 100
 const LAYOUT_ENEMY_H := 360
@@ -37,6 +43,15 @@ const LAYOUT_PLAYER_TOP := 1420
 const LAYOUT_PLAYER_H := 340
 const LAYOUT_SKILL_TOP := 1760
 const LAYOUT_SKILL_H := 160
+
+
+static func recovery_multiplier(turn: int) -> float:
+	## Lượt 1-30 = 1.0, 31-40 = 0.9, 41-50 = 0.8 ... tối thiểu RECOVERY_MIN.
+	## Áp dụng cho hồi HP và khiên (cả viên lẫn skill), không áp dụng Mana/Nộ.
+	if turn <= RECOVERY_DECAY_AFTER:
+		return 1.0
+	var steps := floorf(float(turn - RECOVERY_DECAY_AFTER - 1) / RECOVERY_DECAY_STEP_TURNS) + 1.0
+	return maxf(RECOVERY_MIN, 1.0 - RECOVERY_DECAY_PCT * steps)
 
 
 static func damage_multiplier(turn: int) -> float:
