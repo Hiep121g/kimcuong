@@ -1,0 +1,17 @@
+[gd_resource type="Resource" script_class="SkillData" format=3]
+
+[ext_resource type="Script" path="res://scripts/data/skill_effect.gd" id="1_1l6bx"]
+[ext_resource type="Script" path="res://scripts/data/skill_data.gd" id="2_j7kol"]
+
+[sub_resource type="Resource" id="Resource_xfpfd"]
+script = ExtResource("1_1l6bx")
+type = 10
+amount = 0.3
+
+[resource]
+script = ExtResource("2_j7kol")
+id = "hap_thu"
+display_name = "Hấp Thụ"
+description = "Khiên còn dư khi bị xóa đầu lượt chuyển 30% thành Mana."
+slot = 0
+effects = Array[ExtResource("1_1l6bx")]([SubResource("Resource_xfpfd")])

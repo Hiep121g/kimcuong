@@ -1,0 +1,17 @@
+[gd_resource type="Resource" script_class="SkillData" format=3]
+
+[ext_resource type="Script" path="res://scripts/data/skill_effect.gd" id="1_sbf2d"]
+[ext_resource type="Script" path="res://scripts/data/skill_data.gd" id="2_xf2qk"]
+
+[sub_resource type="Resource" id="Resource_4xcb1"]
+script = ExtResource("1_sbf2d")
+type = 9
+amount = 0.15
+
+[resource]
+script = ExtResource("2_xf2qk")
+id = "hut_huyet"
+display_name = "Hút Huyết"
+description = "Hồi HP bằng 15% sát thương viên đỏ gây ra."
+slot = 0
+effects = Array[ExtResource("1_sbf2d")]([SubResource("Resource_4xcb1")])

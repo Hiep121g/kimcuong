@@ -20,6 +20,8 @@ const SHIELD_DEF_RATIO := 0.2         # khiên mỗi viên vàng = DEF x 20%
 const MANA_PER_GEM := 5               # xanh dương
 const HEAL_PCT_PER_GEM := 0.02        # xanh lá: 2% Max HP
 const RAGE_PER_GEM := 2.0             # tím: 2% Nộ
+const MAIN_COLOR_BONUS := 0.2         # màu chủ của nhân vật: +20% hiệu quả
+const COLOR_LABELS := ["Đỏ", "Vàng", "Xanh lá", "Xanh dương", "Tím"]
 
 # --- Lượt ---
 const COMBO_BONUS_AT := 6             # Combo 6 -> thêm 1 lần di chuyển

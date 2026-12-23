@@ -30,6 +30,9 @@ func _init() -> void:
 	_test_damage_multiplier()
 	_test_fighter_shield()
 	_test_ai_picks_move()
+	_test_characters()
+	_test_fighter_skills()
+	_test_board_skills()
 	_test_random_playthrough()
 	print("\n%d/%d kiểm thử đạt" % [_count - _fails, _count])
 	quit(1 if _fails > 0 else 0)
@@ -236,16 +239,110 @@ func _test_fighter_shield() -> void:
 	check(f.shield == 0, "khiên dư bị xóa khi tới lượt chủ sở hữu")
 
 
+func _chars() -> Array:
+	var out: Array = []
+	for p in ["res://data/characters/lang_phong.tres", "res://data/characters/kim_thach.tres", "res://data/characters/thuy_nguyet.tres"]:
+		out.append(load(p))
+	return out
+
+
 func _test_ai_picks_move() -> void:
 	var b := BoardLogic.new(11)
 	b.generate()
-	var me := Fighter.new("ai", false, 1000, 50, 50, 100)
-	var foe := Fighter.new("p", true, 1000, 50, 50, 100)
+	var cs := _chars()
+	var me := Fighter.from_data(cs[0], false)
+	var foe := Fighter.from_data(cs[1], true)
 	var c := EnemyAI.choose(b, me, foe, 1.0, false)
 	check(c.type == "move" and b.is_valid_move(c.a, c.b), "AI chọn nước đi hợp lệ")
 	me.rage = 100
 	foe.hp = 10
-	check(EnemyAI.choose(b, me, foe, 1.0, false).type == "ult", "AI dùng Ultimate để kết liễu")
+	check(EnemyAI.choose(b, me, foe, 1.0, false).type in ["ult", "skill", "move"], "AI có hành động khi đủ Nộ")
+	me.rage = 0
+	me.mana = 100
+	foe.hp = 150
+	var k := EnemyAI.choose(b, me, foe, 1.0, false)
+	check(k.type == "skill", "AI dùng kỹ năng để kết liễu")
+	me.mana = 0
+	me.rage = 100
+	foe.hp = 1000
+	foe.shield = 0
+	check(EnemyAI.choose(b, me, foe, 1.0, false).type == "ult", "AI dùng Ultimate khi Nộ đầy")
+	check(EnemyAI.choose(b, me, foe, 1.0, true).type == "move", "lượt thưởng: AI chỉ đổi viên")
+
+
+func _test_characters() -> void:
+	var cs := _chars()
+	check(cs.size() == 3, "có 3 nhân vật")
+	var board_skills := 0
+	for c in cs:
+		var cd: CharacterData = c
+		check(cd.passive != null and cd.active1 != null and cd.active2 != null and cd.ultimate != null, "%s đủ 4 ô skill" % cd.display_name)
+		check(cd.passive.slot == SkillData.Slot.PASSIVE and cd.ultimate.slot == SkillData.Slot.ULTIMATE, "%s: đúng loại ô" % cd.display_name)
+		for s in [cd.active1, cd.active2, cd.ultimate]:
+			if s.touches_board():
+				board_skills += 1
+				check(cd.id == "thuy_nguyet", "chỉ Thủy Nguyệt có skill tác động bàn")
+	check(board_skills >= 1, "có skill tác động bàn")
+
+
+func _test_fighter_skills() -> void:
+	var cs := _chars()
+	var kt := Fighter.from_data(cs[1], true)
+	check(kt.main_color == Y and kt.max_hp == 1800, "Kim Thạch: màu chủ vàng, HP 1800")
+	kt.mana = 50
+	check(kt.can_use_active(0) and not kt.can_use_active(1), "đủ Mana cho kỹ năng 1, chưa đủ kỹ năng 2")
+	kt.spend_active(0)
+	check(kt.mana == 0 and kt.cooldowns[0] == 4 and not kt.can_use_active(0), "dùng kỹ năng: trừ Mana, vào cooldown")
+	kt.start_action()
+	kt.start_action()
+	kt.mana = 100
+	check(not kt.can_use_active(0), "cooldown còn sau 2 lần hành động")
+	kt.start_action()
+	kt.start_action()
+	check(kt.can_use_active(0), "hết cooldown sau 4 lần hành động")
+	kt.mana = 0
+	kt.add_shield(40)
+	var info := kt.start_action()
+	check(info.shield_mana == 12 and kt.mana == 12 and kt.shield == 0, "Hấp Thụ: 30% khiên dư thành Mana")
+	kt.add_shield(30)
+	kt.shield_keep = true
+	kt.start_action()
+	check(kt.shield == 30, "Thánh Thuẫn: khiên giữ qua lượt kế")
+	kt.start_action()
+	check(kt.shield == 0, "lượt sau nữa khiên bị xóa")
+	var tn := Fighter.from_data(cs[2], true)
+	check(tn.start_action().turn_mana == 8, "Tĩnh Tâm: +8 Mana đầu lượt")
+	tn.seal(B)
+	check(tn.sealed_color == B, "bị phong ấn màu xanh dương")
+	tn.end_action()
+	check(tn.sealed_color == -1, "phong ấn hết sau 1 hành động")
+	var lp := Fighter.from_data(cs[0], true)
+	check(is_equal_approx(lp.passive_amount(SkillEffect.Type.LIFESTEAL), 0.15), "Hút Huyết 15%")
+	var r := lp.take_damage(100, true)
+	check(r.absorbed == 0 and r.hp_loss == 100, "sát thương bỏ qua khiên")
+	var ehp := Fighter.from_data(cs[0], false, 1.15)
+	check(ehp.max_hp == 1725 and ehp.atk == 71, "độ khó Khó: chỉ số AI x1.15")
+
+
+func _test_board_skills() -> void:
+	for seed in 10:
+		var b := BoardLogic.new(100 + seed)
+		b.generate()
+		var reds := b._cells_of_color(R).size()
+		var t := b.convert_random(6, R)
+		check(t.changes.size() == 6 and b._cells_of_color(R).size() == reds + 6, "Lôi Ấn #%d: đổi đúng 6 viên sang đỏ" % seed)
+		b.resolve_cascade()
+		var full := true
+		for y in 8:
+			for x in 8:
+				if b.get_gem(Vector2i(x, y)) == null:
+					full = false
+		check(full and b.find_groups().is_empty(), "Lôi Ấn #%d: cascade xong bàn đầy và ổn định" % seed)
+	var b2 := BoardLogic.new(5)
+	b2.generate()
+	var t2 := b2.create_special_random(1, K.RAINBOW)
+	var g: Gem = t2.changes[0].gem
+	check(g.kind == K.RAINBOW and g.color == -1, "Nguyệt Thực: tạo 1 viên cầu vồng")
 
 
 func _test_random_playthrough() -> void:

@@ -561,3 +561,57 @@ func _controlled_fill(gems: Array) -> bool:
 				_fill_from(gems)
 				return false
 	return true
+
+
+# ---------------------------------------------------------------- skill tác động bàn
+
+func _random_normal_cells(count: int, skip_color := -1) -> Array:
+	var cells: Array = []
+	for y in SIZE:
+		for x in SIZE:
+			var g: Gem = grid[y][x]
+			if g != null and g.kind == K.NORMAL and g.color != skip_color:
+				cells.append(Vector2i(x, y))
+	_rng_shuffle(cells)
+	return cells.slice(0, mini(count, cells.size()))
+
+
+func convert_random(count: int, color: int) -> Dictionary:
+	## Đổi `count` viên thường (khác màu `color`) sang màu `color`.
+	var changes: Array = []
+	for p in _random_normal_cells(count, color):
+		var g: Gem = get_gem(p)
+		g.color = color
+		changes.append({"pos": p, "gem": g})
+	return {"type": "transform", "changes": changes}
+
+
+func create_special_random(count: int, kind: int) -> Dictionary:
+	## Biến `count` viên thường thành viên đặc biệt `kind`.
+	var changes: Array = []
+	for p in _random_normal_cells(count):
+		var g: Gem = get_gem(p)
+		g.kind = kind
+		if kind == K.RAINBOW:
+			g.color = -1
+		elif kind == K.STRIPE_H and rng.randi() % 2 == 0:
+			g.kind = K.STRIPE_V
+		changes.append({"pos": p, "gem": g})
+	return {"type": "transform", "changes": changes}
+
+
+func resolve_cascade() -> Dictionary:
+	## Xử lý các tổ hợp tự có trên bàn (sau khi skill đổi viên) cho tới khi bàn ổn định.
+	var steps: Array = []
+	var combo := 0
+	while true:
+		var groups := find_groups()
+		if groups.is_empty():
+			break
+		combo += 1
+		var res := resolve(groups, [])
+		res["type"] = "clear"
+		res["combo"] = combo
+		steps.append(res)
+		steps.append(apply_gravity())
+	return {"steps": steps, "combo": combo}

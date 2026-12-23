@@ -1,0 +1,17 @@
+[gd_resource type="Resource" script_class="SkillData" format=3]
+
+[ext_resource type="Script" path="res://scripts/data/skill_effect.gd" id="1_2qmmi"]
+[ext_resource type="Script" path="res://scripts/data/skill_data.gd" id="2_v1dev"]
+
+[sub_resource type="Resource" id="Resource_6cec3"]
+script = ExtResource("1_2qmmi")
+amount = 3.0
+
+[resource]
+script = ExtResource("2_v1dev")
+id = "tram_phong"
+display_name = "Trảm Phong"
+description = "Gây sát thương bằng 3 lần ATK."
+mana_cost = 50
+cooldown = 3
+effects = Array[ExtResource("1_2qmmi")]([SubResource("Resource_6cec3")])

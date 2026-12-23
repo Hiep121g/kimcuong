@@ -4,9 +4,13 @@ config_version=5
 [application]
 
 config/name="Kim Cương Đấu AI"
-run/main_scene="res://scenes/main.tscn"
+run/main_scene="res://scenes/select.tscn"
 config/features=PackedStringArray("4.7", "GL Compatibility")
 config/icon="res://icon.svg"
+
+[autoload]
+
+GameState="*res://scripts/game_state.gd"
 
 [display]
 

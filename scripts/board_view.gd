@@ -272,6 +272,30 @@ func animate_shuffle(step: Dictionary) -> void:
 	await t.finished
 
 
+func animate_transform(step: Dictionary) -> void:
+	## Skill đổi màu / tạo viên đặc biệt: viên nháy sáng rồi đổi hình.
+	if step.changes.is_empty():
+		return
+	var items: Array = []
+	for c in step.changes:
+		var n: Sprite2D = nodes.get(c.gem.id)
+		if n != null:
+			items.append([n, c.gem])
+			_flash_cells(_square_rect(c.pos, 0), Color(1, 1, 1, 0.7))
+	if items.is_empty():
+		return
+	var t := create_tween().set_parallel(true)
+	for it in items:
+		t.tween_property(it[0], "scale", Vector2.ONE * 0.3, 0.15)
+	await t.finished
+	var t2 := create_tween().set_parallel(true)
+	for it in items:
+		_apply_look(it[0], it[1])
+		it[0].scale = Vector2.ONE * 0.3
+		t2.tween_property(it[0], "scale", Vector2.ONE * GEM_SCALE, 0.2).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
+	await t2.finished
+
+
 func hint_move(a: Vector2i, b: Vector2i) -> void:
 	## AI: hiện 4 góc ở viên được chọn trước khi đổi.
 	_set_selected(a)

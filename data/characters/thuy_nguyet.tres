@@ -1,0 +1,23 @@
+[gd_resource type="Resource" script_class="CharacterData" format=3]
+
+[ext_resource type="Resource" path="res://data/skills/loi_an.tres" id="1_dhr56"]
+[ext_resource type="Resource" path="res://data/skills/phong_an.tres" id="2_bmpyo"]
+[ext_resource type="Resource" path="res://data/skills/tinh_tam.tres" id="3_d6n7f"]
+[ext_resource type="Script" path="res://scripts/data/character_data.gd" id="4_3yfs5"]
+[ext_resource type="Resource" path="res://data/skills/nguyet_thuc.tres" id="5_he3py"]
+
+[resource]
+script = ExtResource("4_3yfs5")
+id = "thuy_nguyet"
+display_name = "Thủy Nguyệt"
+title = "Pháp Sư"
+main_color = 3
+max_hp = 1350
+atk = 56
+def = 40
+max_mana = 120
+accent = Color(0.3, 0.5, 0.9, 1)
+passive = ExtResource("3_d6n7f")
+active1 = ExtResource("1_dhr56")
+active2 = ExtResource("2_bmpyo")
+ultimate = ExtResource("5_he3py")

@@ -1,0 +1,19 @@
+[gd_resource type="Resource" script_class="SkillData" format=3]
+
+[ext_resource type="Script" path="res://scripts/data/skill_effect.gd" id="1_8hbpk"]
+[ext_resource type="Script" path="res://scripts/data/skill_data.gd" id="2_1go4o"]
+
+[sub_resource type="Resource" id="Resource_y8kvl"]
+script = ExtResource("1_8hbpk")
+type = 2
+amount = 2.5
+keep_next_turn = true
+
+[resource]
+script = ExtResource("2_1go4o")
+id = "thanh_thuan"
+display_name = "Thánh Thuẫn"
+description = "Tạo khiên bằng 2,5 lần DEF. Khiên này không bị xóa ở lượt kế của bạn."
+mana_cost = 50
+cooldown = 4
+effects = Array[ExtResource("1_8hbpk")]([SubResource("Resource_y8kvl")])
