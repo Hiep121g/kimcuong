@@ -1,0 +1,22 @@
+[gd_resource type="Resource" script_class="CharacterData" format=3]
+
+[ext_resource type="Resource" path="res://data/skills/thanh_thuan.tres" id="1_xrx5d"]
+[ext_resource type="Resource" path="res://data/skills/sinh_luc.tres" id="2_se45e"]
+[ext_resource type="Resource" path="res://data/skills/hap_thu.tres" id="3_1d4qs"]
+[ext_resource type="Script" path="res://scripts/data/character_data.gd" id="4_ko4ye"]
+[ext_resource type="Resource" path="res://data/skills/thanh_tri.tres" id="5_5ngjt"]
+
+[resource]
+script = ExtResource("4_ko4ye")
+id = "kim_thach"
+display_name = "Kim Thạch"
+title = "Thủ Vệ"
+main_color = 1
+max_hp = 1800
+atk = 54
+def = 60
+accent = Color(0.85, 0.65, 0.2, 1)
+passive = ExtResource("3_1d4qs")
+active1 = ExtResource("1_xrx5d")
+active2 = ExtResource("2_se45e")
+ultimate = ExtResource("5_5ngjt")

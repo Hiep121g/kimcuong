@@ -1,0 +1,22 @@
+[gd_resource type="Resource" script_class="SkillData" format=3]
+
+[ext_resource type="Script" path="res://scripts/data/skill_effect.gd" id="1_b5af5"]
+[ext_resource type="Script" path="res://scripts/data/skill_data.gd" id="2_djfn6"]
+
+[sub_resource type="Resource" id="Resource_7nnvm"]
+script = ExtResource("1_b5af5")
+amount = 4.0
+
+[sub_resource type="Resource" id="Resource_v5a5o"]
+script = ExtResource("1_b5af5")
+type = 6
+count = 1
+gem_kind = 4
+
+[resource]
+script = ExtResource("2_djfn6")
+id = "nguyet_thuc"
+display_name = "Nguyệt Thực"
+description = "Gây sát thương 4 lần ATK và biến 1 viên trên bàn thành viên cầu vồng."
+slot = 2
+effects = Array[ExtResource("1_b5af5")]([SubResource("Resource_7nnvm"), SubResource("Resource_v5a5o")])

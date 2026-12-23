@@ -1,0 +1,22 @@
+[gd_resource type="Resource" script_class="SkillData" format=3]
+
+[ext_resource type="Script" path="res://scripts/data/skill_effect.gd" id="1_udxle"]
+[ext_resource type="Script" path="res://scripts/data/skill_data.gd" id="2_xg3g4"]
+
+[sub_resource type="Resource" id="Resource_5ld1m"]
+script = ExtResource("1_udxle")
+type = 7
+
+[sub_resource type="Resource" id="Resource_62shh"]
+script = ExtResource("1_udxle")
+type = 8
+amount = 20.0
+
+[resource]
+script = ExtResource("2_xg3g4")
+id = "phong_an"
+display_name = "Phong Ấn"
+description = "Phong ấn màu chủ của đối thủ trong lượt kế của họ (ăn màu đó không có hiệu quả) và đốt 20% Nộ."
+mana_cost = 60
+cooldown = 4
+effects = Array[ExtResource("1_udxle")]([SubResource("Resource_5ld1m"), SubResource("Resource_62shh")])

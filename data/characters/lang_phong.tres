@@ -1,0 +1,20 @@
+[gd_resource type="Resource" script_class="CharacterData" format=3]
+
+[ext_resource type="Resource" path="res://data/skills/tram_phong.tres" id="1_o1rqq"]
+[ext_resource type="Resource" path="res://data/skills/pha_giap.tres" id="2_g5j8q"]
+[ext_resource type="Resource" path="res://data/skills/hut_huyet.tres" id="3_co2fd"]
+[ext_resource type="Script" path="res://scripts/data/character_data.gd" id="4_2xym2"]
+[ext_resource type="Resource" path="res://data/skills/thien_kiem.tres" id="5_ys5h5"]
+
+[resource]
+script = ExtResource("4_2xym2")
+id = "lang_phong"
+display_name = "Lăng Phong"
+title = "Kiếm Sĩ"
+atk = 62
+def = 45
+accent = Color(0.85, 0.3, 0.3, 1)
+passive = ExtResource("3_co2fd")
+active1 = ExtResource("1_o1rqq")
+active2 = ExtResource("2_g5j8q")
+ultimate = ExtResource("5_ys5h5")

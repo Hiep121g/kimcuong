@@ -1,0 +1,17 @@
+[gd_resource type="Resource" script_class="SkillData" format=3]
+
+[ext_resource type="Script" path="res://scripts/data/skill_effect.gd" id="1_xmpsg"]
+[ext_resource type="Script" path="res://scripts/data/skill_data.gd" id="2_3wyis"]
+
+[sub_resource type="Resource" id="Resource_5xhat"]
+script = ExtResource("1_xmpsg")
+type = 11
+amount = 8.0
+
+[resource]
+script = ExtResource("2_3wyis")
+id = "tinh_tam"
+display_name = "Tĩnh Tâm"
+description = "Đầu mỗi lượt của bạn nhận thêm 8 Mana."
+slot = 0
+effects = Array[ExtResource("1_xmpsg")]([SubResource("Resource_5xhat")])

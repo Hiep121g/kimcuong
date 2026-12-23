@@ -1,0 +1,23 @@
+[gd_resource type="Resource" script_class="SkillData" format=3]
+
+[ext_resource type="Script" path="res://scripts/data/skill_effect.gd" id="1_na5kh"]
+[ext_resource type="Script" path="res://scripts/data/skill_data.gd" id="2_xnhsc"]
+
+[sub_resource type="Resource" id="Resource_521id"]
+script = ExtResource("1_na5kh")
+amount = 2.2
+ignore_shield = true
+
+[sub_resource type="Resource" id="Resource_fnkxf"]
+script = ExtResource("1_na5kh")
+type = 8
+amount = 20.0
+
+[resource]
+script = ExtResource("2_xnhsc")
+id = "pha_giap"
+display_name = "Phá Giáp"
+description = "Gây sát thương 2,2 lần ATK, bỏ qua khiên, và đốt 20% Nộ của đối thủ."
+mana_cost = 70
+cooldown = 4
+effects = Array[ExtResource("1_na5kh")]([SubResource("Resource_521id"), SubResource("Resource_fnkxf")])

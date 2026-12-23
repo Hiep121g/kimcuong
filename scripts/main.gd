@@ -20,20 +20,23 @@ var _ui: Control
 var _turn_label: Label
 var _mult_label: Label
 var _banner: Label
-var _skill_btn: Button
-var _ult_btn: Button
+var _skill_btns: Array = []   # [kỹ năng 1, kỹ năng 2, Ultimate]
 var _panels := {}        # Fighter -> Dictionary các control
 var _overlay: Control
 var _autoplay := OS.get_environment("KC_AUTOPLAY") == "1"
 
 
 func _ready() -> void:
-	player = Fighter.new("Kiếm Sĩ", true, 1500, 60, 50, 100)
-	player.skill_name = "Trảm Phong"
-	player.ult_name = "Thiên Kiếm"
-	enemy = Fighter.new("Pháp Sư Bóng Đêm", false, 1500, 55, 50, 100)
-	enemy.skill_name = "Cầu Hắc Ám"
-	enemy.ult_name = "Nhật Thực"
+	GameState.ensure_defaults()
+	if _autoplay:
+		# Kiểm thử: KC_P / KC_E = chỉ số nhân vật (0..2)
+		var all := GameState.characters()
+		if OS.get_environment("KC_P") != "":
+			GameState.player_char = all[int(OS.get_environment("KC_P"))]
+		if OS.get_environment("KC_E") != "":
+			GameState.enemy_char = all[int(OS.get_environment("KC_E"))]
+	player = Fighter.from_data(GameState.player_char, true)
+	enemy = Fighter.from_data(GameState.enemy_char, false, GameState.enemy_stat_mult())
 	board = BoardLogic.new()
 	board.generate()
 	_build_ui()
@@ -58,6 +61,10 @@ func _mult() -> float:
 	return GameConfig.damage_multiplier(turn)
 
 
+func _rec() -> float:
+	return GameConfig.recovery_multiplier(turn)
+
+
 func _run() -> void:
 	await get_tree().create_timer(0.4).timeout
 	await _show_banner("%s đi trước" % ("Bạn" if order[0] == player else enemy.display_name))
@@ -68,15 +75,27 @@ func _run() -> void:
 				return
 		# Một lượt = người + máy đều hành động xong
 		var old_mult := _mult()
+		var old_rec := _rec()
 		turn += 1
 		_refresh_top()
 		if _mult() > old_mult:
 			await _show_banner("Sát thương tăng: x%.1f" % _mult())
+		if _rec() < old_rec:
+			await _show_banner("Hồi phục giảm còn %d%%" % roundi(_rec() * 100))
 
 
 func _do_action(f: Fighter) -> void:
-	f.start_action()
+	var info := f.start_action()
+	if info.shield_mana > 0:
+		_float_text(f, "+%d Mana (khiên)" % info.shield_mana, GameConfig.COLOR_TINTS[C.BLUE])
+	if info.turn_mana > 0:
+		_float_text(f, "+%d Mana" % info.turn_mana, GameConfig.COLOR_TINTS[C.BLUE])
 	_set_active(f)
+	await _act(f)
+	f.end_action()
+
+
+func _act(f: Fighter) -> void:
 	var is_bonus := false
 	while true:
 		await _ensure_moves()
@@ -85,6 +104,8 @@ func _do_action(f: Fighter) -> void:
 			action = await _wait_player(is_bonus)
 		else:
 			action = await _ai_decide(is_bonus)
+		if _autoplay:
+			print("luot=%d %s %s hp=%d/%d" % [turn, f.display_name, action.type, player.hp, enemy.hp])
 		var combo := await _execute(f, action)
 		if _check_end():
 			return
@@ -108,7 +129,7 @@ func _wait_player(is_bonus: bool) -> Dictionary:
 	if _autoplay:
 		# Chế độ tự chơi (kiểm thử): người chơi cũng do AI điều khiển
 		await get_tree().create_timer(0.05).timeout
-		var c := EnemyAI.choose(board, player, enemy, _mult(), is_bonus)
+		var c := EnemyAI.choose(board, player, enemy, _mult(), is_bonus, 0.5)
 		if c.type == "move":
 			return {"type": "move", "result": board.play_move(c.a, c.b)}
 		return c
@@ -138,19 +159,18 @@ func _on_move_requested(a: Vector2i, b: Vector2i) -> void:
 	_player_choice.emit({"type": "move", "result": r})
 
 
-func _on_skill_pressed() -> void:
-	if _awaiting_player and not _bonus_mode and player.can_use_skill():
-		_player_choice.emit({"type": "skill"})
-
-
-func _on_ult_pressed() -> void:
-	if _awaiting_player and not _bonus_mode and player.can_use_ult():
+func _on_skill_pressed(slot: int) -> void:
+	if not _awaiting_player or _bonus_mode:
+		return
+	if slot < 2 and player.can_use_active(slot):
+		_player_choice.emit({"type": "skill", "slot": slot})
+	elif slot == 2 and player.can_use_ult():
 		_player_choice.emit({"type": "ult"})
 
 
 func _ai_decide(is_bonus: bool) -> Dictionary:
 	await get_tree().create_timer(0.05 if _autoplay else 0.55).timeout
-	var choice := EnemyAI.choose(board, enemy, player, _mult(), is_bonus)
+	var choice := EnemyAI.choose(board, enemy, player, _mult(), is_bonus, GameState.ai_noise())
 	if choice.type == "move":
 		await view.hint_move(choice.a, choice.b)
 		var r := board.play_move(choice.a, choice.b)
@@ -159,33 +179,80 @@ func _ai_decide(is_bonus: bool) -> Dictionary:
 
 
 func _execute(f: Fighter, action: Dictionary) -> int:
-	var foe := _foe(f)
 	match action.type:
 		"move":
 			var r: Dictionary = action.result
-			for step in r.steps:
-				match step.type:
-					"swap":
-						await view.animate_swap(step)
-					"clear":
-						if step.combo > 1:
-							_show_combo(step.combo)
-						_apply_clear(f, foe, step)
-						await view.animate_clear(step)
-					"fall":
-						await view.animate_fall(step)
+			await _play_steps(f, r.steps)
 			return r.combo
 		"skill":
-			f.spend_skill()
-			await _show_banner("%s: %s!" % [f.display_name, f.skill_name], 0.5)
-			_deal(foe, f.skill_damage(_mult()))
-			await get_tree().create_timer(0.35).timeout
+			var sk := f.active(action.slot)
+			f.spend_active(action.slot)
+			await _cast(f, sk)
 		"ult":
 			f.spend_ult()
-			await _show_banner("%s: %s!" % [f.display_name, f.ult_name], 0.7)
-			_deal(foe, f.ult_damage(_mult()))
-			await get_tree().create_timer(0.45).timeout
+			await _cast(f, f.ultimate())
 	return 0
+
+
+func _play_steps(f: Fighter, steps: Array) -> void:
+	var foe := _foe(f)
+	for step in steps:
+		match step.type:
+			"swap":
+				await view.animate_swap(step)
+			"clear":
+				if step.combo > 1:
+					_show_combo(step.combo)
+				_apply_clear(f, foe, step)
+				await view.animate_clear(step)
+			"fall":
+				await view.animate_fall(step)
+		if _check_end():
+			return
+
+
+func _cast(f: Fighter, skill: SkillData) -> void:
+	## Chạy lần lượt các hiệu ứng của skill (dữ liệu trong data/skills/*.tres).
+	var foe := _foe(f)
+	await _show_banner("%s: %s!" % [f.display_name, skill.display_name], 0.5)
+	for e in skill.effects:
+		if game_over:
+			return
+		match e.type:
+			SkillEffect.Type.DAMAGE:
+				_deal(foe, roundi(f.atk * e.amount * _mult()), e.ignore_shield)
+			SkillEffect.Type.HEAL:
+				var healed := f.heal(roundi(f.max_hp * e.amount * _rec()))
+				_float_text(f, "+%d HP" % healed, GameConfig.COLOR_TINTS[C.GREEN])
+			SkillEffect.Type.SHIELD:
+				var sh := roundi(f.def * e.amount * _rec())
+				f.add_shield(sh)
+				if e.keep_next_turn:
+					f.shield_keep = true
+				_float_text(f, "+%d khiên" % sh, GameConfig.COLOR_TINTS[C.YELLOW])
+			SkillEffect.Type.MANA:
+				_float_text(f, "+%d Mana" % f.add_mana(roundi(e.amount)), GameConfig.COLOR_TINTS[C.BLUE])
+			SkillEffect.Type.RAGE:
+				f.add_rage(e.amount)
+				_float_text(f, "+%d%% Nộ" % roundi(e.amount), GameConfig.COLOR_TINTS[C.PURPLE])
+			SkillEffect.Type.DRAIN_RAGE:
+				var lost := minf(foe.rage, e.amount)
+				foe.add_rage(-e.amount)
+				if lost > 0.0:
+					_float_text(foe, "-%d%% Nộ" % roundi(lost), GameConfig.COLOR_TINTS[C.PURPLE])
+			SkillEffect.Type.SEAL_COLOR:
+				var c: int = e.color if e.color >= 0 else maxi(foe.main_color, 0)
+				foe.seal(c)
+				_float_text(foe, "Phong ấn %s" % GameConfig.COLOR_LABELS[c], Color(0.85, 0.85, 1))
+			SkillEffect.Type.CONVERT_GEMS:
+				await view.animate_transform(board.convert_random(e.count, e.color))
+				await _play_steps(f, board.resolve_cascade().steps)
+			SkillEffect.Type.CREATE_SPECIAL:
+				await view.animate_transform(board.create_special_random(e.count, e.gem_kind))
+				await _play_steps(f, board.resolve_cascade().steps)
+		if _check_end():
+			return
+	await get_tree().create_timer(0.35).timeout
 
 
 func _foe(f: Fighter) -> Fighter:
@@ -194,31 +261,45 @@ func _foe(f: Fighter) -> Fighter:
 
 func _apply_clear(f: Fighter, foe: Fighter, step: Dictionary) -> void:
 	## 5 hiệu quả màu; mọi viên bị phá (kể cả do đặc biệt / cascade) đều tính 100%.
+	## Màu chủ +20%. Màu bị phong ấn không có hiệu quả.
 	var counts := [0, 0, 0, 0, 0]
 	for e in step.cleared:
 		var g: Gem = e.gem
 		if g.color >= 0:
 			counts[g.color] += 1
+	if f.sealed_color >= 0 and counts[f.sealed_color] > 0:
+		counts[f.sealed_color] = 0
+		_float_text(f, "Bị phong ấn", Color(0.8, 0.8, 0.9))
+	var bonus := [1.0, 1.0, 1.0, 1.0, 1.0]
+	if f.main_color >= 0:
+		bonus[f.main_color] += GameConfig.MAIN_COLOR_BONUS
 	if counts[C.RED] > 0:
-		_deal(foe, roundi(f.atk * GameConfig.RED_ATK_RATIO * counts[C.RED] * _mult()))
+		var dealt := _deal(foe, roundi(f.atk * GameConfig.RED_ATK_RATIO * counts[C.RED] * bonus[C.RED] * _mult()))
+		var ls := f.passive_amount(SkillEffect.Type.LIFESTEAL)
+		if ls > 0.0 and dealt > 0:
+			var healed := f.heal(roundi(dealt * ls * _rec()))
+			if healed > 0:
+				_float_text(f, "+%d HP (hút)" % healed, GameConfig.COLOR_TINTS[C.GREEN])
 	if counts[C.YELLOW] > 0:
-		var sh := roundi(f.def * GameConfig.SHIELD_DEF_RATIO * counts[C.YELLOW])
+		var sh := roundi(f.def * GameConfig.SHIELD_DEF_RATIO * counts[C.YELLOW] * bonus[C.YELLOW] * _rec())
 		f.add_shield(sh)
 		_float_text(f, "+%d khiên" % sh, GameConfig.COLOR_TINTS[C.YELLOW])
 	if counts[C.GREEN] > 0:
-		var healed := f.heal(roundi(f.max_hp * GameConfig.HEAL_PCT_PER_GEM * counts[C.GREEN]))
+		var healed := f.heal(roundi(f.max_hp * GameConfig.HEAL_PCT_PER_GEM * counts[C.GREEN] * bonus[C.GREEN] * _rec()))
 		if healed > 0:
 			_float_text(f, "+%d HP" % healed, GameConfig.COLOR_TINTS[C.GREEN])
 	if counts[C.BLUE] > 0:
-		f.add_mana(GameConfig.MANA_PER_GEM * counts[C.BLUE])
-		_float_text(f, "+%d Mana" % (GameConfig.MANA_PER_GEM * counts[C.BLUE]), GameConfig.COLOR_TINTS[C.BLUE])
+		var m := f.add_mana(roundi(GameConfig.MANA_PER_GEM * counts[C.BLUE] * bonus[C.BLUE]))
+		if m > 0:
+			_float_text(f, "+%d Mana" % m, GameConfig.COLOR_TINTS[C.BLUE])
 	if counts[C.PURPLE] > 0:
-		f.add_rage(GameConfig.RAGE_PER_GEM * counts[C.PURPLE])
-		_float_text(f, "+%d%% Nộ" % roundi(GameConfig.RAGE_PER_GEM * counts[C.PURPLE]), GameConfig.COLOR_TINTS[C.PURPLE])
+		var r: float = GameConfig.RAGE_PER_GEM * counts[C.PURPLE] * bonus[C.PURPLE]
+		f.add_rage(r)
+		_float_text(f, "+%d%% Nộ" % roundi(r), GameConfig.COLOR_TINTS[C.PURPLE])
 
 
-func _deal(target: Fighter, dmg: int) -> void:
-	var r := target.take_damage(dmg)
+func _deal(target: Fighter, dmg: int, ignore_shield := false) -> int:
+	var r := target.take_damage(dmg, ignore_shield)
 	var txt := "-%d" % r.hp_loss
 	if r.absorbed > 0:
 		txt += " (khiên %d)" % r.absorbed
@@ -227,9 +308,12 @@ func _deal(target: Fighter, dmg: int) -> void:
 	var t := panel.create_tween()
 	t.tween_property(panel, "modulate", Color(1.6, 0.6, 0.6), 0.08)
 	t.tween_property(panel, "modulate", Color.WHITE, 0.2)
+	return r.hp_loss + r.absorbed
 
 
 func _check_end() -> bool:
+	if game_over:
+		return true
 	if enemy.is_dead() or player.is_dead():
 		game_over = true
 		_show_game_over(enemy.is_dead())
@@ -282,10 +366,14 @@ func _build_ui() -> void:
 	restart.text = "Chơi lại"
 	restart.pressed.connect(func(): get_tree().reload_current_scene())
 	top.add_child(restart)
+	var back := Button.new()
+	back.text = "Đổi nhân vật"
+	back.pressed.connect(func(): get_tree().change_scene_to_file("res://scenes/select.tscn"))
+	top.add_child(back)
 
 	# --- Khu AI / người chơi
-	_make_fighter_panel(enemy, Rect2(30, GameConfig.LAYOUT_STATUS_H + top_pad * 0.5, 1020, GameConfig.LAYOUT_ENEMY_H - 20), Color(0.55, 0.2, 0.6))
-	_make_fighter_panel(player, Rect2(30, GameConfig.LAYOUT_PLAYER_TOP + 10, 1020, GameConfig.LAYOUT_PLAYER_H - 20), Color(0.2, 0.45, 0.8))
+	_make_fighter_panel(enemy, Rect2(30, GameConfig.LAYOUT_STATUS_H + top_pad * 0.5, 1020, GameConfig.LAYOUT_ENEMY_H - 20), enemy.data.accent)
+	_make_fighter_panel(player, Rect2(30, GameConfig.LAYOUT_PLAYER_TOP + 10, 1020, GameConfig.LAYOUT_PLAYER_H - 20), player.data.accent)
 
 	# --- Bàn
 	view = BoardView.new()
@@ -299,12 +387,14 @@ func _build_ui() -> void:
 	bar.size = Vector2(1020, GameConfig.LAYOUT_SKILL_H - 30)
 	bar.add_theme_constant_override("separation", 24)
 	_ui.add_child(bar)
-	_skill_btn = _skill_button(Color(0.2, 0.45, 0.85))
-	_skill_btn.pressed.connect(_on_skill_pressed)
-	bar.add_child(_skill_btn)
-	_ult_btn = _skill_button(Color(0.6, 0.25, 0.8))
-	_ult_btn.pressed.connect(_on_ult_pressed)
-	bar.add_child(_ult_btn)
+	bar.add_theme_constant_override("separation", 16)
+	var colors := [Color(0.2, 0.45, 0.85), Color(0.15, 0.55, 0.55), Color(0.6, 0.25, 0.8)]
+	for i in 3:
+		var b := _skill_button(colors[i])
+		b.add_theme_font_size_override("font_size", 30)
+		b.pressed.connect(_on_skill_pressed.bind(i))
+		bar.add_child(b)
+		_skill_btns.append(b)
 
 	# --- Banner giữa bàn
 	_banner = _label("", 54)
@@ -397,7 +487,7 @@ func _make_fighter_panel(f: Fighter, rect: Rect2, accent: Color) -> void:
 	var portrait := PanelContainer.new()
 	portrait.custom_minimum_size = Vector2(200, 0)
 	portrait.add_theme_stylebox_override("panel", _style(accent.darkened(0.35), 20))
-	var pl := _label("BẠN" if f.is_player else "AI", 52)
+	var pl := _label(("BẠN" if f.is_player else "AI") + "\n" + f.data.title, 40)
 	pl.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	pl.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
 	portrait.add_child(pl)
@@ -427,7 +517,11 @@ func _make_fighter_panel(f: Fighter, rect: Rect2, accent: Color) -> void:
 func _refresh_fighter(f: Fighter) -> void:
 	var p: Dictionary = _panels[f]
 	p.name.text = f.display_name
-	p.stats.text = "ATK %d   DEF %d   Kỹ năng: %s" % [f.atk, f.def, f.skill_name]
+	var info := "ATK %d · DEF %d · Màu chủ %s · Nội tại: %s" % [f.atk, f.def,
+		GameConfig.COLOR_LABELS[f.main_color], f.data.passive.display_name if f.data.passive else "-"]
+	if f.sealed_color >= 0:
+		info += " · Bị phong ấn %s" % GameConfig.COLOR_LABELS[f.sealed_color]
+	p.stats.text = info
 	p.hp.bar.max_value = f.max_hp
 	p.hp.bar.value = f.hp
 	p.hp.label.text = "HP %d/%d" % [f.hp, f.max_hp] + ("   Khiên %d" % f.shield if f.shield > 0 else "")
@@ -442,19 +536,27 @@ func _refresh_fighter(f: Fighter) -> void:
 
 
 func _refresh_skill_buttons() -> void:
-	if _skill_btn == null:
+	if _skill_btns.is_empty():
 		return
 	var can_act := _awaiting_player and not _bonus_mode
-	var cd := "" if player.skill_cd == 0 else "  (chờ %d)" % player.skill_cd
-	_skill_btn.text = "%s\n%d Mana%s" % [player.skill_name, player.skill_cost, cd]
-	_skill_btn.disabled = not (can_act and player.can_use_skill())
-	_ult_btn.text = "%s\nNộ %d%%" % [player.ult_name, roundi(player.rage)]
-	_ult_btn.disabled = not (can_act and player.can_use_ult())
+	for i in 2:
+		var sk := player.active(i)
+		var b: Button = _skill_btns[i]
+		var cd := "" if player.cooldowns[i] == 0 else " · chờ %d" % player.cooldowns[i]
+		b.text = "%s\n%d Mana%s" % [sk.display_name, sk.mana_cost, cd]
+		b.tooltip_text = sk.description
+		b.disabled = not (can_act and player.can_use_active(i))
+	var ub: Button = _skill_btns[2]
+	ub.text = "%s\nNộ %d%%" % [player.ultimate().display_name, roundi(player.rage)]
+	ub.tooltip_text = player.ultimate().description
+	ub.disabled = not (can_act and player.can_use_ult())
 
 
 func _refresh_top() -> void:
 	_turn_label.text = "Lượt %d" % turn
 	_mult_label.text = "Sát thương x%.1f" % _mult()
+	if _rec() < 1.0:
+		_mult_label.text += " · Hồi %d%%" % roundi(_rec() * 100)
 
 
 func _set_active(f: Fighter) -> void:
